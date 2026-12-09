@@ -16,6 +16,17 @@ private func fixture(_ name: String) throws -> Data {
     #expect(usage.weekly?.usedPercent == 10)
     let reset = try #require(usage.fiveHour?.resetsAt)
     #expect(abs(reset.timeIntervalSince1970 - 1_791_889_200.302) < 0.01)   // 2026-10-13T11:00:00.302Z
+    // Per-model weekly caps live only in `limits`; session and weekly_all are not repeated.
+    #expect(usage.scoped.count == 1)
+    #expect(usage.scoped.first?.name == "Fable")
+    #expect(usage.scoped.first?.window.usedPercent == 14)
+    #expect(usage.scoped.first?.detail == "Up to 50% of your weekly limit")
+}
+
+@Test func claudeUsageWithoutLimitsHasNoScoped() throws {
+    let usage = try ClaudeClient.parseUsage(Data(#"{"five_hour":{"utilization":1,"resets_at":null}}"#.utf8))
+    #expect(usage.fiveHour?.usedPercent == 1)
+    #expect(usage.scoped.isEmpty)
 }
 
 @Test func windowReadsZeroAfterReset() {

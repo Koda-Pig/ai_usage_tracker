@@ -14,7 +14,7 @@ A menu bar-only macOS app that shows Claude and Codex allowance remaining: the 5
 - you never need to run `claude` in the morning to keep it working, and
 - it never reads or refreshes Claude Code's Keychain item, so it can't log your CLI out.
 
-It uses the same public OAuth client and PKCE flow as `claude auth login` (constants taken from Claude Code 2.1.287), asks only for `user:profile`, and reads `GET api.anthropic.com/api/oauth/usage`, the endpoint behind Claude Code's `/usage`. Both are undocumented. If Anthropic changes them, the menu shows the error and keeps the last numbers.
+It uses the same public OAuth client and PKCE flow as `claude auth login` (constants taken from Claude Code 2.1.287), asks only for `user:profile`, and reads `GET api.anthropic.com/api/oauth/usage`, the endpoint behind Claude Code's `/usage`. The menu also lists any per-model weekly caps the plan has (for example Fable on Max), taken from the response's `limits` array; the menu bar glyph shows only the 5-hour and overall weekly windows. Both endpoints are undocumented. If Anthropic changes them, the menu shows the error and keeps the last numbers.
 
 **Codex.** On each refresh the app starts `codex app-server`, sends `account/rateLimits/read` over stdio, and quits it. That takes about 1.3 s and 0.25 s of CPU. Codex handles its own login, so the app never touches Codex's tokens. If the CLI is missing or offline, the app falls back to the newest `~/.codex/sessions` log, which holds the same numbers as of your last Codex request, and the menu says so.
 

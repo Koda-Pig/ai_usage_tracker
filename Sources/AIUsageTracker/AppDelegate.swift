@@ -103,6 +103,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let usage = status.usage {
             menu.addItem(windowRow("5-hour", usage.fiveHour, now: now))
             menu.addItem(windowRow("Weekly", usage.weekly, now: now))
+            for scoped in usage.scoped {
+                menu.addItem(windowRow(scoped.name, scoped.window, now: now, detail: scoped.detail))
+            }
             if case .sessionLog(let asOf) = usage.source {
                 menu.addItem(note("From Codex session log, \(asOf.formatted(.relative(presentation: .named)))"))
             }
@@ -121,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return toggle
     }
 
-    private func windowRow(_ label: String, _ window: UsageWindow?, now: Date) -> NSMenuItem {
+    private func windowRow(_ label: String, _ window: UsageWindow?, now: Date, detail: String? = nil) -> NSMenuItem {
         let percent = window.map { "\(Int($0.remainingPercent(at: now).rounded()))%" } ?? "–"
         let reset = window?.resetsAt.flatMap { Self.resetText($0, now: now) } ?? ""
 
@@ -134,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let row = NSMenuItem()
         row.attributedTitle = title
         row.image = UsageBar.image(fraction: (window?.remainingPercent(at: now) ?? 0) / 100)
-        row.toolTip = "\(label) allowance remaining"
+        row.toolTip = ["\(label) allowance remaining", detail].compactMap { $0 }.joined(separator: " · ")
         return row   // no action: enabled so it reads at full contrast, but clicking does nothing
     }
 

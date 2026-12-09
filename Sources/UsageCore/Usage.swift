@@ -23,6 +23,20 @@ public struct UsageWindow: Sendable, Equatable {
     }
 }
 
+/// An extra limit on part of the plan, such as one model's share of the weekly allowance.
+public struct ScopedWindow: Sendable, Equatable {
+    public var name: String
+    public var window: UsageWindow
+    /// For example "Up to 50% of your weekly limit".
+    public var detail: String?
+
+    public init(name: String, window: UsageWindow, detail: String? = nil) {
+        self.name = name
+        self.window = window
+        self.detail = detail
+    }
+}
+
 public struct ProviderUsage: Sendable, Equatable {
     public enum Source: Sendable, Equatable {
         case live
@@ -32,13 +46,16 @@ public struct ProviderUsage: Sendable, Equatable {
 
     public var fiveHour: UsageWindow?
     public var weekly: UsageWindow?
+    /// Limits beyond the 5-hour and weekly ones (Claude's per-model weekly caps). Not shown in the menu bar glyph.
+    public var scoped: [ScopedWindow]
     public var plan: String?
     public var source: Source
     public var fetchedAt: Date
 
-    public init(fiveHour: UsageWindow?, weekly: UsageWindow?, plan: String?, source: Source = .live, fetchedAt: Date = Date()) {
+    public init(fiveHour: UsageWindow?, weekly: UsageWindow?, scoped: [ScopedWindow] = [], plan: String?, source: Source = .live, fetchedAt: Date = Date()) {
         self.fiveHour = fiveHour
         self.weekly = weekly
+        self.scoped = scoped
         self.plan = plan
         self.source = source
         self.fetchedAt = fetchedAt

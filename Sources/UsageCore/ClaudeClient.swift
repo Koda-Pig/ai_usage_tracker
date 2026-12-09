@@ -70,8 +70,27 @@ public actor ClaudeClient {
                 let utilization: Double?   // 0–100
                 let resetsAt: String?
             }
+            /// Every limit the plan has. "session" and "weekly_all" duplicate `fiveHour`/`sevenDay`;
+            /// the rest (e.g. "weekly_scoped" for one model) exist only here.
+            struct Limit: Decodable {
+                struct Scope: Decodable {
+                    struct Named: Decodable { let displayName: String? }
+                    let model: Named?
+                    let surface: Named?
+                }
+                let kind: String?
+                let percent: Double?   // used, 0–100
+                let resetsAt: String?
+                let scope: Scope?
+            }
+            struct Share: Decodable {
+                let limitIndex: Int?
+                let allowancePercentOfWeekly: Double?
+            }
             let fiveHour: Window?
             let sevenDay: Window?
+            let limits: [Limit]?
+            let weeklyScopedShares: [Share]?
         }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -80,7 +99,16 @@ public actor ClaudeClient {
             guard let w, let u = w.utilization else { return nil }
             return UsageWindow(usedPercent: u, resetsAt: w.resetsAt.flatMap(DateParsing.iso8601))
         }
-        return ProviderUsage(fiveHour: window(r.fiveHour), weekly: window(r.sevenDay), plan: nil, fetchedAt: now)
+        let scoped: [ScopedWindow] = (r.limits ?? []).enumerated().compactMap { index, limit in
+            guard limit.kind != "session", limit.kind != "weekly_all", let used = limit.percent else { return nil }
+            let name = limit.scope?.model?.displayName ?? limit.scope?.surface?.displayName
+                ?? limit.kind.map { $0.replacingOccurrences(of: "_", with: " ").capitalized } ?? "Other"
+            let share = r.weeklyScopedShares?.first { $0.limitIndex == index }?.allowancePercentOfWeekly
+            return ScopedWindow(name: name,
+                                window: UsageWindow(usedPercent: used, resetsAt: limit.resetsAt.flatMap(DateParsing.iso8601)),
+                                detail: share.map { "Up to \(Int($0))% of your weekly limit" })
+        }
+        return ProviderUsage(fiveHour: window(r.fiveHour), weekly: window(r.sevenDay), scoped: scoped, plan: nil, fetchedAt: now)
     }
 
     // MARK: Tokens
